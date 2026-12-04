@@ -62,7 +62,7 @@ public final class LanguageLoader {
     }
 
     private static void ensureLanguagesDownloaded(String repoBaseUrl, List<String> listModule) {
-        List<Locale> locales = List.of(Locale.FRENCH, Locale.ENGLISH);
+        List<Locale> locales = List.of(Locale.FRANCE, Locale.US);
         for (Locale locale : locales) {
             File localeFolder = new File(TRANSLATIONS_FOLDER, locale.toLanguageTag());
             if (!localeFolder.exists()) {
