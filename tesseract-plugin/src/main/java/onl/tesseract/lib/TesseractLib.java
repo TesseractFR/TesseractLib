@@ -21,6 +21,8 @@ import org.bukkit.command.PluginCommand;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.Objects;
 
 public final class TesseractLib {
@@ -38,7 +40,11 @@ public final class TesseractLib {
     }
 
     public static void loadInventoryConfigurations() {
-        InventoryInstanceManager.loadConfigurations();
+        try {
+            InventoryInstanceManager.loadConfigurations();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     public static void registerOnEnable(JavaPlugin plugin) {
