@@ -142,7 +142,7 @@ public class Elytra extends Invocable implements Listener {
                 .append(Component.text("1 boost / " + recoveryTimeSeconds + "s", NamedTextColor.GOLD))
                 .buildLore().enchanted(true).build();
         var meta = item.getItemMeta();
-        meta.addAttributeModifier(Attribute.GENERIC_ARMOR, new AttributeModifier(
+        meta.addAttributeModifier(Attribute.ARMOR, new AttributeModifier(
                 new NamespacedKey(NamespacedKey.MINECRAFT, "generic.armor"), protectionLevel,
                 AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.CHEST));
         meta.setUnbreakable(true);
