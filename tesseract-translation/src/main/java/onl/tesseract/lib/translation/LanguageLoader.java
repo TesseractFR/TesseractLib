@@ -22,34 +22,62 @@ public final class LanguageLoader {
 
     private static final File TRANSLATIONS_FOLDER = new File("translations");
 
+    /**
+     * Classe utilitaire : pas d'instance.
+     */
     private LanguageLoader() {
     }
 
-    public static Map<Locale, YamlConfiguration> loadLanguages(String repoBaseUrl, List<String> listModule) {
+    /**
+     * Télécharge les fichiers manquants puis lit tous les fichiers de traduction présents sur le disque.
+     *
+     * @param repoBaseUrl URL de base du dépôt de traductions
+     * @param listModule  noms des modules (un fichier {@code <module>.yml} par locale)
+     * @return les traductions lues, par locale
+     */
+    public static Map<Locale, Map<String, String>> loadLanguages(String repoBaseUrl, List<String> listModule) {
         TRANSLATIONS_FOLDER.mkdirs();
         ensureLanguagesDownloaded(repoBaseUrl, listModule);
         return readLanguageFiles();
     }
 
-    public static Map<Locale, YamlConfiguration> redownloadLanguages(String repoBaseUrl, List<String> listModule) {
+    /**
+     * Supprime le dossier des traductions, retélécharge tous les fichiers puis les relit.
+     *
+     * @param repoBaseUrl URL de base du dépôt de traductions
+     * @param listModule  noms des modules à télécharger
+     * @return les traductions lues, par locale
+     */
+    public static Map<Locale, Map<String, String>> redownloadLanguages(String repoBaseUrl, List<String> listModule) {
         if (TRANSLATIONS_FOLDER.exists()) {
             deleteRecursively(TRANSLATIONS_FOLDER);
         }
         return loadLanguages(repoBaseUrl, listModule);
     }
 
+    /**
+     * Supprime un fichier ou un dossier avec tout son contenu. Une erreur est seulement signalée sur la sortie d'erreur.
+     *
+     * @param file fichier ou dossier à supprimer
+     */
     private static void deleteRecursively(File file) {
         if (!file.exists()) {
             return;
         }
         try {
             Files.walkFileTree(file.toPath(), new SimpleFileVisitor<>() {
+                /**
+                 * Supprime chaque fichier rencontré pendant le parcours.
+                 */
                 @Override
                 public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
                     Files.delete(file);
                     return FileVisitResult.CONTINUE;
                 }
 
+                /**
+                 * Supprime le dossier une fois son contenu supprimé.
+                 */
                 @Override
                 public FileVisitResult postVisitDirectory(Path dir, IOException exc) throws IOException {
                     Files.delete(dir);
@@ -61,6 +89,12 @@ public final class LanguageLoader {
         }
     }
 
+    /**
+     * Télécharge, pour chaque locale et chaque module, le fichier YAML s'il n'existe pas encore sur le disque.
+     *
+     * @param repoBaseUrl URL de base du dépôt de traductions
+     * @param listModule  noms des modules à télécharger
+     */
     private static void ensureLanguagesDownloaded(String repoBaseUrl, List<String> listModule) {
         List<Locale> locales = List.of(Locale.FRANCE, Locale.US);
         for (Locale locale : locales) {
@@ -77,6 +111,14 @@ public final class LanguageLoader {
         }
     }
 
+    /**
+     * Télécharge un fichier de traduction ({@code <repo>/<locale>/<module>.yml}) et l'écrit à l'emplacement donné.
+     *
+     * @param repoBaseUrl URL de base du dépôt de traductions
+     * @param module      nom du module
+     * @param locale      locale du fichier
+     * @param targetFile  fichier de destination (écrasé s'il existe)
+     */
     private static void downloadTranslationFile(String repoBaseUrl, String module, Locale locale, File targetFile) {
         String url = repoBaseUrl + "/" + locale.toLanguageTag() + "/" + module + ".yml";
         try (InputStream inputStream = URI.create(url).toURL().openStream()) {
@@ -86,8 +128,14 @@ public final class LanguageLoader {
         }
     }
 
-    private static Map<Locale, YamlConfiguration> readLanguageFiles() {
-        Map<Locale, YamlConfiguration> result = new HashMap<>();
+    /**
+     * Lit chaque sous-dossier de locale et aplatit tous ses fichiers YAML dans une seule map
+     * {@code "chemin.de.la.cle" -> "texte MiniMessage"}. Les sections ne sont pas gardées, seulement les textes.
+     *
+     * @return une map de textes par locale (vide si le dossier n'existe pas)
+     */
+    private static Map<Locale, Map<String, String>> readLanguageFiles() {
+        Map<Locale, Map<String, String>> result = new HashMap<>();
 
         File[] localeDirs = TRANSLATIONS_FOLDER.listFiles(File::isDirectory);
         if (localeDirs == null) {
@@ -96,7 +144,7 @@ public final class LanguageLoader {
 
         for (File localeDir : localeDirs) {
             Locale locale = Locale.forLanguageTag(localeDir.getName());
-            YamlConfiguration mergedConfig = new YamlConfiguration();
+            Map<String, String> texts = new HashMap<>();
 
             File[] ymlFiles = localeDir.listFiles(file -> file.isFile() && file.getName().endsWith(".yml"));
             if (ymlFiles == null) {
@@ -107,8 +155,9 @@ public final class LanguageLoader {
                 try {
                     YamlConfiguration config = YamlConfiguration.loadConfiguration(file);
                     for (String key : config.getKeys(true)) {
-                        if (!config.isConfigurationSection(key)) {
-                            mergedConfig.set(key, config.get(key));
+                        String text = config.isConfigurationSection(key) ? null : config.getString(key);
+                        if (text != null) {
+                            texts.put(key, text);
                         }
                     }
                 } catch (Exception e) {
@@ -116,7 +165,7 @@ public final class LanguageLoader {
                 }
             }
 
-            result.put(locale, mergedConfig);
+            result.put(locale, texts);
         }
 
         return result;
