@@ -383,35 +383,6 @@ public abstract class AItemLoreBuilder<T extends AItemLoreBuilder<T>> {
     }
 
     /**
-     * Append a gray bulleted field « name : value », then a newline. The value keeps its own color
-     *
-     * @param name name of the field
-     * @param value value of the field
-     *
-     * @return this
-     */
-    public T bulletField(String name, Component value)
-    {
-        return this.append(BULLET + name + " : ", NamedTextColor.GRAY)
-                .append(value)
-                .newline();
-    }
-
-    /**
-     * Append a gray bulleted field « name : value », then a newline
-     *
-     * @param name name of the field
-     * @param value value of the field
-     * @param color color of the value
-     *
-     * @return this
-     */
-    public T bulletField(String name, String value, TextColor color)
-    {
-        return bulletField(name, Component.text(value, color));
-    }
-
-    /**
      * Append the action of a click in yellow, for instance « » Click to buy », then a newline
      *
      * @param text text of the action
