@@ -22,6 +22,8 @@ import java.util.concurrent.atomic.AtomicReference;
  */
 public abstract class AItemLoreBuilder<T extends AItemLoreBuilder<T>> {
     private static final int DEFAULT_LINE_WIDTH = 35;
+    private static final String BULLET = "• ";
+    private static final String ACTION = "» ";
     final int width;
     final List<Component> lines = new ArrayList<>();
     Component lastLine = Component.text("").decoration(TextDecoration.ITALIC, TextDecoration.State.FALSE);
@@ -364,6 +366,61 @@ public abstract class AItemLoreBuilder<T extends AItemLoreBuilder<T>> {
     {
         return this.append(name + " : ", NamedTextColor.GRAY)
                 .append(value)
+                .newline();
+    }
+
+    /**
+     * Append a gray bulleted line, then a newline
+     *
+     * @param text text of the line
+     *
+     * @return this
+     */
+    public T bullet(String text)
+    {
+        return this.append(BULLET + text, NamedTextColor.GRAY)
+                .newline();
+    }
+
+    /**
+     * Append a gray bulleted field « name : value », then a newline. The value keeps its own color
+     *
+     * @param name name of the field
+     * @param value value of the field
+     *
+     * @return this
+     */
+    public T bulletField(String name, Component value)
+    {
+        return this.append(BULLET + name + " : ", NamedTextColor.GRAY)
+                .append(value)
+                .newline();
+    }
+
+    /**
+     * Append a gray bulleted field « name : value », then a newline
+     *
+     * @param name name of the field
+     * @param value value of the field
+     * @param color color of the value
+     *
+     * @return this
+     */
+    public T bulletField(String name, String value, TextColor color)
+    {
+        return bulletField(name, Component.text(value, color));
+    }
+
+    /**
+     * Append the action of a click in yellow, for instance « » Click to buy », then a newline
+     *
+     * @param text text of the action
+     *
+     * @return this
+     */
+    public T action(String text)
+    {
+        return this.append(ACTION + text, NamedTextColor.YELLOW)
                 .newline();
     }
 
