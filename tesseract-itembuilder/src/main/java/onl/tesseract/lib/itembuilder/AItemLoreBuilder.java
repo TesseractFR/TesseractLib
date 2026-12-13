@@ -184,10 +184,16 @@ public abstract class AItemLoreBuilder<T extends AItemLoreBuilder<T>> {
         return append(ACTION.color(NamedTextColor.YELLOW));
     }
 
+    @Deprecated
+    public T append(String text) {
+        return append(Component.text(text));
+    }
+    @Deprecated
     public T append(String text, TextColor color) {
         return append(Component.text(text, color));
     }
 
+    @Deprecated
     public T append(String text, TextColor color, TextDecoration textDecoration) {
         return append(Component.text(text, color, textDecoration));
     }
