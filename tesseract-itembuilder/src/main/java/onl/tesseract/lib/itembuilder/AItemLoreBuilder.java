@@ -188,6 +188,10 @@ public abstract class AItemLoreBuilder<T extends AItemLoreBuilder<T>> {
         return append(Component.text(text, color));
     }
 
+    public T append(String text, TextColor color, TextDecoration textDecoration) {
+        return append(Component.text(text, color, textDecoration));
+    }
+
     /**
      * Renvoie le lore construit. Peut être appelé plusieurs fois sans dupliquer de ligne ; un saut de ligne final
      * sans contenu après lui ne produit pas de ligne vide.
