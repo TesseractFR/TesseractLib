@@ -2,16 +2,16 @@ package onl.tesseract.lib.event.equipment.invocable;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import onl.tesseract.lib.equipment.BoussoleMenu;
 import onl.tesseract.lib.equipment.Equipment;
 import onl.tesseract.lib.equipment.EquipmentService;
 import onl.tesseract.lib.equipment.Invocable;
 import onl.tesseract.lib.itembuilder.ItemBuilder;
+import onl.tesseract.lib.itembuilder.ItemLoreBuilder;
 import onl.tesseract.lib.service.ServiceContainer;
 import onl.tesseract.lib.task.TaskScheduler;
 import onl.tesseract.lib.chat.ChatFormats;
-import onl.tesseract.lib.util.Util;
-import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.block.Action;
@@ -38,21 +38,52 @@ public class Boussole extends Invocable {
     @Override
     protected ItemStack createItem()
     {
-        String left = ChatColor.DARK_GRAY + "« " + ChatColor.GRAY;
-        String right = ChatColor.DARK_GRAY + " »" + Util.NEW_LINE;
-        String wave = ChatColor.DARK_GRAY + "~ " + ChatColor.DARK_AQUA;
         return new ItemBuilder(Material.COMPASS)
                 .name("Boussole des voeux", NamedTextColor.BLUE)
-                .lore(Util.NEW_LINE
-                        + left + "Des possibilités incroyables !" + right + wave + "F.I.A (Force d'Intervention Ailée) " + wave + Util.NEW_LINE
-                        + Util.NEW_LINE + left + "Un concentré de magie à l'état pur !" + right + wave + "Parangon Transport Inc. "
-                        + wave + Util.NEW_LINE + Util.NEW_LINE + left + "À utiliser sans modération !" + right + wave
-                        + "Flying Whales Corp. " + wave + Util.NEW_LINE
-                              + Util.NEW_LINE + left + "La boussole des voeux me donne tout ce que je veux !" + right + wave
-                              + "Anonyme " + wave + Util.NEW_LINE
-                              + Util.NEW_LINE + ChatColor.DARK_GREEN + ChatColor.UNDERLINE + "Utilisation en main :" + ChatColor.RESET
-                              + ChatColor.GREEN + " Clic gauche pour décoller avec les ailes.")
+                .lore(
+                        new ItemLoreBuilder()
+                                .newline()
+                                .append(quote("Des possibilités incroyables !")).newline()
+                                .append(author("F.I.A (Force d'Intervention Ailée)")).newline(2)
+                                .append(quote("Un concentré de magie à l'état pur !")).newline()
+                                .append(author("Parangon Transport Inc.")).newline(2)
+                                .append(quote("À utiliser sans modération !")).newline()
+                                .append(author("Flying Whales Corp.")).newline(2)
+                                .append(quote("La boussole des voeux me donne tout ce que je veux !")).newline()
+                                .append(author("Anonyme")).newline(2)
+                                .append(Component.text("Utilisation en main :", NamedTextColor.DARK_GREEN, TextDecoration.UNDERLINED))
+                                .append(Component.text(" Clic gauche pour décoller avec les ailes.", NamedTextColor.GREEN))
+                                .build()
+                )
                 .build();
+    }
+
+    /**
+     * Met en forme la citation d'un témoignage : « citation » en gris, guillemets en gris foncé.
+     *
+     * @param text citation
+     * @return le composant de la citation
+     */
+    private static Component quote(String text)
+    {
+        return Component.textOfChildren(
+                Component.text("« ", NamedTextColor.DARK_GRAY),
+                Component.text(text, NamedTextColor.GRAY),
+                Component.text(" »", NamedTextColor.DARK_GRAY));
+    }
+
+    /**
+     * Met en forme l'auteur d'un témoignage : ~ auteur ~ en cyan foncé, tildes en gris foncé.
+     *
+     * @param name auteur
+     * @return le composant de l'auteur
+     */
+    private static Component author(String name)
+    {
+        return Component.textOfChildren(
+                Component.text("~ ", NamedTextColor.DARK_GRAY),
+                Component.text(name, NamedTextColor.DARK_AQUA),
+                Component.text(" ~", NamedTextColor.DARK_GRAY));
     }
 
     @Override

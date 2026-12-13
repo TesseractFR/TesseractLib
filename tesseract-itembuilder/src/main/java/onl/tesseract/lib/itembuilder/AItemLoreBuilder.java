@@ -1,409 +1,210 @@
 package onl.tesseract.lib.itembuilder;
 
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
-import onl.tesseract.lib.util.Util;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.*;
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.List;
 
 /**
- * Builder class to construct an item lore, and to automatically wrap it to fit a given maximum width.
- * The result is a collection of {@link Component} that can be used to set the lore of an {@link
- * org.bukkit.inventory.meta.ItemMeta}
+ * Builder de lore d'item basé sur Kyori Adventure, avec retour à la ligne automatique.
+ * <p>
+ * L'API ne manipule que des {@link Component} : la mise en forme est entièrement portée par Adventure
+ * ({@link net.kyori.adventure.text.format.Style}, couleurs, décorations, événements). Le texte est coupé sur
+ * les espaces pour ne pas dépasser la largeur configurée, sans perdre le style hérité des composants parents.
+ * Chaque ligne produite est non italique par défaut.
+ * <p>
+ * Les sauts de ligne s'expriment par {@link Component#newline()} (ou {@code '\n'} dans un texte) ou par
+ * {@link #newline()}.
+ * <pre>{@code
+ * new ItemLoreBuilder()
+ *         .append(Component.text("Rareté : ", NamedTextColor.GRAY))
+ *         .append(Component.text("Légendaire", NamedTextColor.GOLD, TextDecoration.BOLD))
+ *         .get();
+ * }</pre>
  *
- * @see org.bukkit.inventory.ItemStack
- * @see org.bukkit.inventory.meta.ItemMeta
- * @see Component
+ * @param <T> type concret du builder, pour le chaînage
+ * @see org.bukkit.inventory.meta.ItemMeta#lore(List)
  */
 public abstract class AItemLoreBuilder<T extends AItemLoreBuilder<T>> {
-    private static final int DEFAULT_LINE_WIDTH = 35;
-    private static final String BULLET = "• ";
-    private static final String ACTION = "» ";
-    final int width;
-    final List<Component> lines = new ArrayList<>();
-    Component lastLine = Component.text("").decoration(TextDecoration.ITALIC, TextDecoration.State.FALSE);
-    int lastLineLength = 0;
 
     /**
-     * Instantiate a new builder with the given line width
-     *
-     * @param width Maximum line width
+     * Largeur de ligne par défaut, en caractères.
      */
-    public AItemLoreBuilder(final int width)
-    {
-        this.width = width;
+    public static final int DEFAULT_LINE_WIDTH = 35;
+
+    /**
+     * Préfixe des lignes à puce.
+     */
+    private static final Component BULLET = Component.text("• ");
+
+    /**
+     * Préfixe des lignes d'action.
+     */
+    private static final Component ACTION = Component.text("» ");
+
+    /**
+     * Moteur de retour à la ligne qui accumule le lore.
+     */
+    private final LoreWrapper wrapper;
+
+    /**
+     * Crée un builder avec une largeur de ligne personnalisée.
+     *
+     * @param width largeur maximale d'une ligne, en caractères
+     */
+    protected AItemLoreBuilder(int width) {
+        this.wrapper = new LoreWrapper(width);
     }
 
     /**
-     * Instantiate a new builder. Default line width set to {@value DEFAULT_LINE_WIDTH}
+     * Crée un builder avec la largeur par défaut ({@value DEFAULT_LINE_WIDTH} caractères).
      */
-    public AItemLoreBuilder()
-    {
+    protected AItemLoreBuilder() {
         this(DEFAULT_LINE_WIDTH);
     }
 
-    abstract protected T self();
-
-    private static Optional<NamedTextColor> colorFromChar(char c)
-    {
-        var color = switch (c)
-                {
-                    case '0' -> NamedTextColor.BLACK;
-                    case '1' -> NamedTextColor.DARK_BLUE;
-                    case '2' -> NamedTextColor.DARK_GREEN;
-                    case '3' -> NamedTextColor.DARK_AQUA;
-                    case '4' -> NamedTextColor.DARK_RED;
-                    case '5' -> NamedTextColor.DARK_PURPLE;
-                    case '6' -> NamedTextColor.GOLD;
-                    case '7' -> NamedTextColor.GRAY;
-                    case '8' -> NamedTextColor.DARK_GRAY;
-                    case '9' -> NamedTextColor.BLUE;
-                    case 'a' -> NamedTextColor.GREEN;
-                    case 'b' -> NamedTextColor.AQUA;
-                    case 'c' -> NamedTextColor.RED;
-                    case 'd' -> NamedTextColor.LIGHT_PURPLE;
-                    case 'e' -> NamedTextColor.YELLOW;
-                    case 'f' -> NamedTextColor.WHITE;
-                    default -> null;
-                };
-        return Optional.ofNullable(color);
-    }
-
-    private static Optional<TextDecoration> decorationFromChar(char c)
-    {
-        var deco = switch (c)
-                {
-                    case 'n' -> TextDecoration.UNDERLINED;
-                    case 'l' -> TextDecoration.BOLD;
-                    case 'm' -> TextDecoration.STRIKETHROUGH;
-                    case 'k' -> TextDecoration.OBFUSCATED;
-                    case 'o' -> TextDecoration.ITALIC;
-                    default -> null;
-                };
-        return Optional.ofNullable(deco);
-    }
-
-    private static boolean isReset(char c)
-    {
-        return c == 'r';
-    }
-
     /**
-     * Append a text with a color
-     *
-     * @param text text
-     * @param color color
+     * Renvoie l'instance concrète, pour le chaînage typé.
      *
      * @return this
      */
-    public T append(String text, TextColor color)
-    {
-        return append(text, color, Set.of());
-    }
+    protected abstract T self();
 
     /**
-     * Append a text with a decoration
+     * Ajoute un composant et ses enfants. Le texte est découpé si nécessaire ; les composants non textuels
+     * (traductions, keybinds…) sont conservés comme blocs insécables.
      *
-     * @param text text
-     * @param decoration decoration
-     *
+     * @param component composant à ajouter
      * @return this
      */
-    public T append(String text, TextDecoration decoration)
-    {
-        return append(text, null, decoration);
-    }
-
-    /**
-     * Append a text with a color and decoration
-     *
-     * @param text text
-     * @param color color
-     * @param decoration decoration
-     *
-     * @return this
-     */
-    public T append(String text, TextColor color, TextDecoration decoration)
-    {
-        return append(text, color, Set.of(decoration));
-    }
-
-    /**
-     * Append a text with a color and a set of decoration
-     *
-     * @param text text
-     * @param color color
-     * @param decoration decorations
-     *
-     * @return this
-     */
-    public T append(String text, TextColor color, @NotNull Set<TextDecoration> decoration)
-    {
-        if (text == null)
-            return self();
-        //        if(text.equals("")){
-        //            return this.newline();
-        //        }
-        if (text.isBlank())
-        {
-            lastLine = lastLine.append(Component.text(text, color, decoration));
-            lastLineLength += text.length();
-            return self();
-        }
-        var words = text.split(" ");
-        for (int i = 0; i < words.length; i++)
-        {
-            var word = words[i];
-            if (i == words.length - 1 && text.endsWith(" "))
-                word = word + " ";
-            // Get real length
-            int wordLen = word.length();
-
-            boolean isNewLine = word.strip().equals(Util.NEW_LINE.strip());
-            if (isNewLine)
-            {
-                // Split
-                lines.add(lastLine);
-                lastLine = Component.text("").decoration(TextDecoration.ITALIC, TextDecoration.State.FALSE);
-                lastLineLength = 0;
-            }
-            else if (lastLineLength + wordLen > width)
-            {
-                // Split
-                lines.add(lastLine);
-                lastLine = Component.text(word + (i == words.length - 1 ? "" : " "))
-                                    .decoration(TextDecoration.ITALIC, TextDecoration.State.FALSE);
-                if (color != null)
-                    lastLine = lastLine.color(color);
-                for (var deco : decoration)
-                    lastLine = lastLine.decorate(deco);
-                lastLineLength = wordLen;
-            }
-            else
-            {
-                var component = Component.text(word + (i == words.length - 1 ? "" : " "));
-                if (color != null)
-                    component = component.color(color);
-                for (var deco : decoration)
-                    component = (TextComponent) component.decorate(deco);
-                lastLine = lastLine.append(component);
-                lastLineLength += 1 + wordLen;
-            }
-        }
-
+    public T append(@NotNull Component component) {
+        wrapper.append(component);
         return self();
     }
 
     /**
-     * Append a text. This text can include values of {@link org.bukkit.ChatColor}, as they will be converted to
-     * Component
+     * Ajoute chaque élément sur sa propre ligne (chaque élément pouvant lui-même être découpé).
+     * Si la ligne courante n'est pas vide, le premier élément commence sur une nouvelle ligne.
+     * Aucun saut de ligne n'est ajouté après le dernier élément.
      *
-     * @param text text
-     *
-     * @return this
-     *
-     * @see Component
-     */
-    public T append(String text)
-    {
-        if (text == null)
-            return self();
-        var words = text.split(" ");
-        final AtomicReference<NamedTextColor> lastColor = new AtomicReference<>(null);
-        final AtomicReference<TextDecoration> lastDeco = new AtomicReference<>(null);
-        for (int i = 0; i < words.length; i++)
-        {
-            var word = words[i];
-            if (i == words.length - 1 && text.endsWith(" "))
-                word = word + " ";
-            // Get real length
-            int wordLen = word.replaceAll("§.", "").length();
-            // Get the last used color.
-            var colors = getLegacyColorCodes(word);
-            for (char c : colors)
-            {
-                colorFromChar(c)
-                        .ifPresent(lastColor::set);
-                decorationFromChar(c)
-                        .ifPresent(lastDeco::set);
-                if (isReset(c))
-                {
-                    lastColor.set(null);
-                    lastDeco.set(null);
-                }
-            }
-
-            boolean isNewLine = word.strip().equals(Util.NEW_LINE.strip());
-            if (isNewLine)
-            {
-                // Split
-                lines.add(lastLine);
-                lastLine = Component.text("").decoration(TextDecoration.ITALIC, TextDecoration.State.FALSE);
-                lastLineLength = 0;
-            }
-            else if (lastLineLength + wordLen > width)
-            {
-                // Split
-                lines.add(lastLine);
-                lastLine = Component.empty().decoration(TextDecoration.ITALIC, TextDecoration.State.FALSE);
-                var component = Component.text(word + " ");
-                if (lastColor.get() != null)
-                    component = component.color(lastColor.get());
-                if (lastDeco.get() != null)
-                    component = component.decorate(lastDeco.get());
-                lastLine = lastLine.append(component);
-                lastLineLength = wordLen;
-            }
-            else
-            {
-                var component = Component.text(word + (i == words.length - 1 ? "" : " "));
-                if (lastColor.get() != null)
-                    component = component.color(lastColor.get());
-                if (lastDeco.get() != null)
-                    component = component.decorate(lastDeco.get());
-                lastLine = lastLine.append(component);
-                lastLineLength += 1 + wordLen;
-            }
-        }
-
-        return self();
-    }
-
-    public T horizontalLine(final int width, final TextColor color)
-    {
-        return append(" ".repeat(width), color, TextDecoration.STRIKETHROUGH);
-    }
-
-    protected List<Character> getLegacyColorCodes(final String str)
-    {
-        List<Character> res = new ArrayList<>();
-        for (int i = 0; i < str.length() - 1; i++)
-        {
-            if (str.charAt(i) == '§')
-                res.add(str.charAt(i + 1));
-        }
-        return res;
-    }
-
-    /**
-     * Append a component and its children. TextComponent will be split to fit the width
-     *
-     * @param component component
-     *
+     * @param lines éléments à ajouter, par exemple le lore existant d'un item
      * @return this
      */
-    public T append(Component component)
-    {
-        if (component instanceof TextComponent textComponent)
-        {
-            Set<TextDecoration> decorations = new HashSet<>();
-            textComponent.decorations()
-                         .forEach((deco, state) -> {
-                             if (state == TextDecoration.State.TRUE)
-                                 decorations.add(deco);
-                         });
-            append(textComponent.content(), textComponent.color(), decorations);
-        }
-        else
-            lastLine = lastLine.append(component);
-
-        component.children().forEach(this::append);
-        return self();
-    }
-
-    /**
-     * Append a list of component. TextComponents will be split to fit the width
-     */
-    public T append(Iterable<Component> components)
-    {
-        for(Component component : components){
-            newline();
-            append(component);
+    public T appendLines(@NotNull Iterable<? extends Component> lines) {
+        boolean first = true;
+        for (Component line : lines) {
+            if (!first || !wrapper.isCurrentLineEmpty())
+                newline();
+            append(line);
+            first = false;
         }
         return self();
     }
 
     /**
-     * Insert a newline
+     * Termine la ligne courante. Appelé sur une ligne vide, insère une ligne vide.
      *
      * @return this
      */
-    public T newline()
-    {
-        lines.add(lastLine);
-        lastLine = Component.text("").decoration(TextDecoration.ITALIC, TextDecoration.State.FALSE);
-        lastLineLength = 0;
+    public T newline() {
+        wrapper.lineBreak();
         return self();
     }
 
     /**
-     * Insert {@code count} newlines
+     * Appelle {@link #newline()} {@code count} fois.
      *
-     * @param count Quantity of newlines to insert
-     *
+     * @param count nombre de sauts de ligne
      * @return this
      */
-    public T newline(int count)
-    {
+    public T newline(int count) {
         for (int i = 0; i < count; i++)
             newline();
         return self();
     }
 
-    public T addField(String name, String value, NamedTextColor color)
-    {
-        return this.append(name + " : ", NamedTextColor.GRAY)
-                .append(value, color)
-                .newline();
-    }
-
-    public T addField(String name, Component value)
-    {
-        return this.append(name + " : ", NamedTextColor.GRAY)
-                .append(value)
-                .newline();
+    /**
+     * Ajoute un trait horizontal (espaces barrés), insécable.
+     *
+     * @param width largeur du trait, en caractères
+     * @param color couleur du trait
+     * @return this
+     */
+    public T horizontalLine(int width, @NotNull TextColor color) {
+        Component line = Component.text(" ".repeat(width), color, TextDecoration.STRIKETHROUGH);
+        wrapper.appendUnbreakable(line);
+        return self();
     }
 
     /**
-     * Append a gray bulleted line, then a newline
+     * Ajoute un champ « nom : valeur » suivi d'un saut de ligne.
+     * Le nom et le séparateur sont en gris, sauf si le nom porte déjà sa propre couleur.
      *
-     * @param text text of the line
+     * @param name  libellé du champ
+     * @param value valeur, avec sa propre mise en forme
+     * @return this
+     */
+    public T addField(@NotNull Component name, @NotNull Component value) {
+        Component label = Component.text()
+                .color(NamedTextColor.GRAY)
+                .append(name)
+                .append(Component.text(" : "))
+                .build();
+        return append(label).append(value).newline();
+    }
+
+    /**
+     * Ajoute le préfixe d'une ligne à puce (« • ») en gris, sans saut de ligne.
+     * <p>
+     * Le contenu de la ligne suit via {@link #append(Component)} ; le saut de ligne est à la charge de l'appelant.
+     * <pre>{@code
+     * builder.bullet().append(Component.text("Prix : 5")).newline();
+     * }</pre>
      *
      * @return this
      */
-    public T bullet(String text)
-    {
-        return this.append(BULLET + text, NamedTextColor.GRAY)
-                .newline();
+    public T bullet() {
+        return append(BULLET.color(NamedTextColor.GRAY));
     }
 
     /**
-     * Append the action of a click in yellow, for instance « » Click to buy », then a newline
-     *
-     * @param text text of the action
+     * Ajoute le préfixe d'une ligne d'action (« » ») en jaune, sans saut de ligne.
+     * <p>
+     * Le contenu de la ligne suit via {@link #append(Component)} ; le saut de ligne est à la charge de l'appelant.
+     * <pre>{@code
+     * builder.action().append(Component.text("Cliquez pour acheter", NamedTextColor.YELLOW)).newline();
+     * }</pre>
      *
      * @return this
      */
-    public T action(String text)
-    {
-        return this.append(ACTION + text, NamedTextColor.YELLOW)
-                .newline();
+    public T action() {
+        return append(ACTION.color(NamedTextColor.YELLOW));
+    }
+
+    public T append(String text, TextColor color) {
+        return append(Component.text(text, color));
     }
 
     /**
-     * Get the built lore
+     * Renvoie le lore construit. Peut être appelé plusieurs fois sans dupliquer de ligne ; un saut de ligne final
+     * sans contenu après lui ne produit pas de ligne vide.
      *
-     * @return List of component representing the lore
+     * @return liste non modifiable des lignes du lore
      */
-    public List<Component> get()
-    {
-        if (lastLineLength > 0)
-            lines.add(lastLine);
-        return lines;
+    public List<Component> get() {
+        return wrapper.lines();
     }
+
+    /**
+     * Construit le lore. Équivalent de {@link #get()}.
+     *
+     * @return liste non modifiable des lignes du lore
+     */
+    public List<Component> build() {
+        return get();
+    }
+    
 }

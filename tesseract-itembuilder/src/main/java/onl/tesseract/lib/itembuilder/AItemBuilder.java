@@ -114,7 +114,13 @@ public abstract class AItemBuilder<T extends AItemBuilder<T>> {
         return self();
     }
 
-    public T lore(String lore) {
+    /**
+     * Définit le lore à partir d'un composant, découpé automatiquement à la largeur par défaut.
+     *
+     * @param lore contenu du lore ; les sauts de ligne s'expriment par {@link Component#newline()}
+     * @return this
+     */
+    public T lore(Component lore) {
         this.lore = new ItemLoreBuilder().append(lore).get();
         return self();
     }

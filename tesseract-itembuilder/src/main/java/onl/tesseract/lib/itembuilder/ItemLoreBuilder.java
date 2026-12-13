@@ -1,27 +1,35 @@
 package onl.tesseract.lib.itembuilder;
 
-import net.kyori.adventure.text.Component;
-
 /**
- * Builder class to construct an item lore, and to automatically wrap it to fit a given maximum width.
- * The result is a collection of {@link Component} that can be used to set the lore of an {@link
- * org.bukkit.inventory.meta.ItemMeta}
+ * Builder de lore autonome, dont le résultat s'obtient avec {@link #get()}.
  *
- * @see org.bukkit.inventory.ItemStack
- * @see org.bukkit.inventory.meta.ItemMeta
- * @see Component
+ * @see AItemLoreBuilder
  */
 public class ItemLoreBuilder extends AItemLoreBuilder<ItemLoreBuilder> {
 
-    public ItemLoreBuilder() {
+    /**
+     * Crée un builder avec la largeur par défaut.
+     */
+    public ItemLoreBuilder()
+    {
     }
 
-    public ItemLoreBuilder(int width) {
+    /**
+     * Crée un builder avec une largeur de ligne personnalisée.
+     *
+     * @param width largeur maximale d'une ligne, en caractères
+     */
+    public ItemLoreBuilder(int width)
+    {
         super(width);
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
-    protected ItemLoreBuilder self() {
+    protected ItemLoreBuilder self()
+    {
         return this;
     }
 }

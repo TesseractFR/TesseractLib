@@ -20,6 +20,8 @@ import org.bukkit.persistence.PersistentDataType;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
@@ -144,7 +146,7 @@ public abstract class Invocable {
         if (getInvocationPower() > 0) {
             List<Component> currentLore = meta.lore();
             List<Component> lore = new ItemLoreBuilder()
-                    .append(currentLore != null ? currentLore : List.of())
+                    .appendLines(currentLore != null ? currentLore : List.of())
                     .newline(2)
                     .append("Puissance d'invocation : ", NamedTextColor.GRAY)
                     .append(String.valueOf(getInvocationPower()), NamedTextColor.YELLOW)
