@@ -293,14 +293,17 @@ public class Menu implements Listener {
 
     @EventHandler
     public void onClick(InventoryClickEvent event) {
-        // Check that the click happened in this inventory
+        // Ignore le clic s'il n'a touché aucun inventaire ou si le menu n'est pas ouvert
         if (event.getClickedInventory() == null || view == null) return;
-        if (event.getClickedInventory() != view.getTopInventory()) return;
+        // Ignore le clic s'il ne concerne pas ce menu.
+        if (event.getView().getTopInventory() != view.getTopInventory()) return;
 
-        // Cancel the event to freeze the items
-        if (freezeBottom && event.getClickedInventory() == view.getBottomInventory()) {
-            event.setCancelled(true);
+         // Cancel the event to freeze the items
+        if (event.getClickedInventory() == view.getBottomInventory()) {
+            event.setCancelled(freezeBottom);
+            return;
         }
+        event.setCancelled(true);
 
         ItemStack currentItem = event.getCurrentItem();
         if (currentItem == null) return;
@@ -316,7 +319,6 @@ public class Menu implements Listener {
                     close();
                 }
             });
-            event.setCancelled(true);
         }
     }
 
