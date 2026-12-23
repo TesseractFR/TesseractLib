@@ -183,7 +183,7 @@ public class Elytra extends Invocable implements Listener {
         accelerateTask = ServiceContainer.get(TaskScheduler.class).runTimer(0L, 10L, 0L, task -> {
             isManuallyAccelerating = true;
             int speed = player.getLocation().getWorld().getName().equals("Event") ? 0 : getEffectiveSpeedLevel();
-            if (!player.isOnline() || !player.isSneaking() || !player.isGliding()) {
+            if (!player.isOnline() || !player.isSneaking() || !player.isGliding() || currentCharges <= 0) {
                 task.cancel(); accelerateTask = null; isManuallyAccelerating = false; return;
             }
             if (player.getVelocity().length() < getMaxSpeed(speed)) {
@@ -316,7 +316,7 @@ public class Elytra extends Invocable implements Listener {
                     player.playSound(player.getLocation(), Sound.ENTITY_FIREWORK_ROCKET_LARGE_BLAST_FAR, FIREWORK_SOUND_VOLUME, 1f);
                 }
             });
-            currentCharges--; saveYaml();
+            currentCharges = Math.max(0, currentCharges - 1); saveYaml();
         });
     }
 
