@@ -5,8 +5,11 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import onl.tesseract.lib.util.Util;
+import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
+
+import java.util.Objects;
 
 /**
  * Affichage par défaut : une ligne de texte dans la barre d'action.
@@ -21,10 +24,11 @@ public class ActionBarElytraHud implements ElytraHud {
     public void display(@NotNull Player player, @NotNull ElytraHudState state) {
         var comp = Component.text();
         if (state.gliding()) {
+            Location location = Objects.requireNonNull(player.getLocation(), "player location");
             comp.append(Component.text("Vitesse: ")).append(Component.text((int) (player.getVelocity().length() * SPEED_DISPLAY_MULTIPLIER), NamedTextColor.AQUA))
                     .append(Component.text(" | ", NamedTextColor.DARK_GRAY)).append(Component.text("Alt: "))
-                    .append(Component.text(player.getLocation().getBlockY(), NamedTextColor.GREEN)).append(Component.text(" | ", NamedTextColor.DARK_GRAY))
-                    .append(Component.text("Distance: ")).append(Component.text((int) player.getLocation().distance(player.getCompassTarget()), NamedTextColor.YELLOW))
+                    .append(Component.text(location.getBlockY(), NamedTextColor.GREEN)).append(Component.text(" | ", NamedTextColor.DARK_GRAY))
+                    .append(Component.text("Distance: ")).append(Component.text((int) location.distance(player.getCompassTarget()), NamedTextColor.YELLOW))
                     .append(Component.text(" | ", NamedTextColor.DARK_GRAY));
         }
         comp.append(Component.text("Boosts : ")).append(boostBar(state));
