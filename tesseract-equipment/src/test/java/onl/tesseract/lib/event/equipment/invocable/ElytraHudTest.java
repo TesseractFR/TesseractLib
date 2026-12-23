@@ -35,6 +35,8 @@ class ElytraHudTest {
     private final UUID ownerId = UUID.randomUUID();
     private final List<Consumer<BukkitTask>> timers = new ArrayList<>();
     private final List<Component> actionBars = new ArrayList<>();
+    // Location ne garde le monde que par une référence faible : ce champ évite sa suppression pendant le test.
+    private final World world = stub(World.class, Map.of());
 
     @BeforeEach
     void setUp() {
@@ -96,7 +98,6 @@ class ElytraHudTest {
     }
 
     private Player player(boolean gliding) {
-        World world = stub(World.class, Map.of());
         Map<String, Object> results = Map.of("getUniqueId", ownerId, "getType", EntityType.PLAYER, "isOnline", true,
                 "isGliding", gliding, "getVelocity", new Vector(1.625, 0, 0),
                 "getLocation", new Location(world, 0, 142, 0), "getCompassTarget", new Location(world, 100, 142, 0));
