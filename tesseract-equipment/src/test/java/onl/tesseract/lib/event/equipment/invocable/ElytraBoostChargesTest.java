@@ -27,6 +27,8 @@ class ElytraBoostChargesTest {
 
     private final UUID ownerId = UUID.randomUUID();
     private final List<Consumer<BukkitTask>> timers = new ArrayList<>();
+    // Location ne garde le monde que par une référence faible : ce champ évite sa suppression pendant le test.
+    private final World world = stub(World.class, Map.of("getName", "world"));
 
     @BeforeEach
     void setUp() {
@@ -68,8 +70,8 @@ class ElytraBoostChargesTest {
         return new Elytra(ownerId, true, -1, true, 0, 0, 0, 0, charges, 0.0);
     }
 
-    private static Player glidingPlayer(UUID uuid) {
-        Location location = new Location(stub(World.class, Map.of("getName", "world")), 0, 100, 0);
+    private Player glidingPlayer(UUID uuid) {
+        Location location = new Location(world, 0, 100, 0);
         return stub(Player.class, Map.of("getUniqueId", uuid, "isGliding", true, "isOnline", true, "isSneaking", true,
                 "getLocation", location, "getVelocity", new Vector()));
     }
