@@ -8,6 +8,8 @@ import onl.tesseract.lib.command.LogLevelCommand;
 import onl.tesseract.lib.command.TranslationCommand;
 import onl.tesseract.lib.equipment.EquipmentService;
 import onl.tesseract.lib.event.EventService;
+import onl.tesseract.lib.event.equipment.invocable.ActionBarElytraHud;
+import onl.tesseract.lib.event.equipment.invocable.ElytraHud;
 import onl.tesseract.lib.inventory.InventoryInstanceEventHandler;
 import onl.tesseract.lib.inventory.InventoryInstanceManager;
 import onl.tesseract.lib.menu.MenuService;
@@ -77,6 +79,7 @@ public final class TesseractLib {
         EquipmentService equipmentService = container.registerService(
                 EquipmentService.class,
                 new EquipmentService(EquipmentYamlRepository.INSTANCE, namedspacedKeyProvider, eventService));
+        container.registerService(ElytraHud.class, new ActionBarElytraHud());
         container.registerService(MenuService.class, new MenuService(eventService));
         equipmentService.registerEventHandler(plugin);
         container.registerService(PlayerProfileService.class, new PlayerProfileService());

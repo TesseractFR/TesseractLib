@@ -2,8 +2,6 @@ package onl.tesseract.lib.event.equipment.invocable;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextColor;
-import net.kyori.adventure.text.format.TextDecoration;
 import onl.tesseract.lib.animation.AnimationTarget;
 import onl.tesseract.lib.animation.Circle;
 import onl.tesseract.lib.animation.Concentration;
@@ -14,7 +12,6 @@ import onl.tesseract.lib.itembuilder.ItemBuilder;
 import onl.tesseract.lib.service.PluginService;
 import onl.tesseract.lib.service.ServiceContainer;
 import onl.tesseract.lib.task.TaskScheduler;
-import onl.tesseract.lib.util.Util;
 import org.bukkit.*;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeModifier;
@@ -48,7 +45,6 @@ public class Elytra extends Invocable implements Listener {
     private static final int PERCENT_CONVERSION = 100;
     private static final int BOOST_BASE = 5;
     private static final int BOOST_LEVEL_MULTIPLIER = 5;
-    private static final int MAX_DISPLAYED_BOOSTS = 10;
     private static final int MAX_BOOST_LEVEL = 10;
     private static final long MAX_RECOVERY_TIME = 50000L;
     private static final long RECOVERY_DECREASE_PER_LEVEL = 5000L;
@@ -59,7 +55,6 @@ public class Elytra extends Invocable implements Listener {
     private static final long ACTIONBAR_INTERVAL_TICKS = 2L;
     private static final double ACTIONBAR_RECHARGE_TICK_MS = 50.0;
     private static final double RECHARGE_FULL_THRESHOLD = 1.0;
-    private static final int SPEED_DISPLAY_MULTIPLIER = 20;
     private static final float PARTICLE_DELAY = 0.1f;
     private static final float PARTICLE_RADIUS = 1f;
     private static final float PARTICLE_ROTATION = 3f;
@@ -238,34 +233,9 @@ public class Elytra extends Invocable implements Listener {
                 if (rechargeProgress >= RECHARGE_FULL_THRESHOLD) { currentCharges++; rechargeProgress = 0.0; }
                 saveYaml();
             }
-            var comp = Component.text();
-            if (player.isGliding()) {
-                comp.append(Component.text("Vitesse: ")).append(Component.text((int) (player.getVelocity().length() * SPEED_DISPLAY_MULTIPLIER), NamedTextColor.AQUA))
-                        .append(Component.text(" | ", NamedTextColor.DARK_GRAY)).append(Component.text("Alt: "))
-                        .append(Component.text(player.getLocation().getBlockY(), NamedTextColor.GREEN)).append(Component.text(" | ", NamedTextColor.DARK_GRAY))
-                        .append(Component.text("Distance: ")).append(Component.text((int) player.getLocation().distance(player.getCompassTarget()), NamedTextColor.YELLOW))
-                        .append(Component.text(" | ", NamedTextColor.DARK_GRAY));
-            }
-            comp.append(Component.text("Boosts : ")).append(boostBar());
-            if (currentCharges < getBoostCount(boostChargeLevel) && fastRecharge) comp.append(Component.text(" ⏻", NamedTextColor.LIGHT_PURPLE, TextDecoration.BOLD));
-            player.sendActionBar(comp.build());
+            ElytraHudState state = new ElytraHudState(player.isGliding(), currentCharges, getBoostCount(boostChargeLevel), rechargeProgress, fastRecharge);
+            ServiceContainer.get(ElytraHud.class).display(player, state);
         });
-    }
-
-    private Component boostBar() {
-        var builder = Component.text();
-        int max = getBoostCount(boostChargeLevel), visible = Math.min(MAX_DISPLAYED_BOOSTS, currentCharges);
-        boolean recharging = currentCharges < max;
-        int overflow = currentCharges - visible;
-        if (overflow > 0) builder.append(Component.text("(+" + overflow + ") ", NamedTextColor.GREEN, TextDecoration.BOLD));
-        for (int i = 0; i < visible; i++) builder.append(Component.text("⚡", NamedTextColor.GREEN, TextDecoration.BOLD));
-        if (recharging) {
-            TextColor color = Util.getGreenRedGradient((int) (Math.clamp(rechargeProgress, 0.0, 1.0) * PERCENT_CONVERSION), 100);
-            builder.append(Component.text("⚡", color, TextDecoration.BOLD));
-        }
-        int remaining = Math.min(max, MAX_DISPLAYED_BOOSTS) - (visible + (recharging ? 1 : 0));
-        for (int i = 0; i < remaining; i++) builder.append(Component.text("⚡", TextColor.color(255, 0, 40), TextDecoration.BOLD));
-        return builder.build();
     }
 
     public int getLevel(ElytraUpgrade upgrade) {
