@@ -173,6 +173,7 @@ public class Elytra extends Invocable implements Listener {
 
     @EventHandler
     public void onAccelerate(PlayerToggleSneakEvent event) {
+        if (!event.getPlayer().getUniqueId().equals(getPlayerUUID())) return;
         Player player = event.getPlayer();
         if (!event.isSneaking() || !isInvoked() || !player.isGliding() || accelerateTask != null) return;
         if (currentCharges <= 0) {
