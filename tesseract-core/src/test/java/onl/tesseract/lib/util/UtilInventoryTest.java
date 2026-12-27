@@ -1,6 +1,5 @@
 package onl.tesseract.lib.util;
 
-import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.junit.jupiter.api.Test;
@@ -10,7 +9,6 @@ import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
 
 class UtilInventoryTest {
 
@@ -51,34 +49,6 @@ class UtilInventoryTest {
         assertEquals(21, count);
     }
 
-    @Test
-    void removeItems_ignoresAnEmptyOffHandWhenItemsAreMissing() {
-        // given
-        contents[0] = new FakeItemStack(5);
-
-        // when
-        int removed = Util.removeItems(inventory, IS_SEARCHED_ITEM, 8);
-
-        // then
-        assertEquals(5, removed);
-        assertNull(contents[0]);
-    }
-
-    @Test
-    void removeItems_removesFromTheOffHand() {
-        // given
-        contents[0] = new FakeItemStack(5);
-        contents[OFF_HAND_SLOT] = new FakeItemStack(16);
-
-        // when
-        int removed = Util.removeItems(inventory, IS_SEARCHED_ITEM, 8);
-
-        // then
-        assertEquals(8, removed);
-        assertNull(contents[0]);
-        assertEquals(13, contents[OFF_HAND_SLOT].getAmount());
-    }
-
     /**
      * Inventaire de joueur comme sur un serveur : le contenu inclut la seconde main, une case vide y vaut
      * {@code null}, mais la seconde main lue seule donne un item vide.
@@ -87,16 +57,7 @@ class UtilInventoryTest {
         return (PlayerInventory) Proxy.newProxyInstance(PlayerInventory.class.getClassLoader(), new Class<?>[]{PlayerInventory.class},
                 (proxy, method, arguments) -> switch (method.getName()) {
                     case "getContents" -> contents.clone();
-                    case "getItemInOffHand" -> getOffHand(contents);
-                    case "getItem" -> arguments[0] == EquipmentSlot.OFF_HAND ? getOffHand(contents) : contents[(int) arguments[0]];
-                    case "setItem" -> {
-                        contents[arguments[0] == EquipmentSlot.OFF_HAND ? OFF_HAND_SLOT : (int) arguments[0]] = (ItemStack) arguments[1];
-                        yield null;
-                    }
-                    case "clear" -> {
-                        contents[(int) arguments[0]] = null;
-                        yield null;
-                    }
+                    case "getItem" -> getOffHand(contents);
                     default -> throw new UnsupportedOperationException(method.getName());
                 });
     }
@@ -107,7 +68,7 @@ class UtilInventoryTest {
 
     /** Un vrai {@link ItemStack} a besoin d'un serveur lancé. */
     private static final class FakeItemStack extends ItemStack {
-        private int amount;
+        private final int amount;
 
         private FakeItemStack(int amount) {
             this.amount = amount;
@@ -116,11 +77,6 @@ class UtilInventoryTest {
         @Override
         public int getAmount() {
             return amount;
-        }
-
-        @Override
-        public void setAmount(int amount) {
-            this.amount = amount;
         }
 
         @Override

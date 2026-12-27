@@ -177,9 +177,20 @@ public class Util {
         return start - count;
     }
 
-    /** Le contenu d'un inventaire de joueur inclut déjà la seconde main. */
     static public int removeItems(PlayerInventory inv, Predicate<ItemStack> predicate, int count) {
-        return removeItems((Inventory) inv, predicate, count);
+        int remaining = count - removeItems((Inventory) inv, predicate, count);
+        // Check off hand
+        if (remaining > 0) {
+            ItemStack item = inv.getItemInOffHand();
+            if (predicate.test(item)) {
+                int tmp = item.getAmount() - remaining;
+                remaining -= item.getAmount();
+                item.setAmount(tmp);
+                inv.setItem(EquipmentSlot.OFF_HAND, item);
+            }
+
+        }
+        return count - Math.max(remaining, 0);
     }
 
     /**
